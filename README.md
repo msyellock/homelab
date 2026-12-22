@@ -9,7 +9,7 @@ Everything here is real hardware — no cloud instances, no VMs standing in for 
 | Host | Hardware | OS | Role |
 |---|---|---|---|
 | `illntentpc` | HP Laptop 17, i5-1135G7, 16 GB, 477 GB NVMe | Windows 11 Home + WSL2 (Ubuntu 24.04) | Workstation / Ansible control node |
-| `ubuntu` | ThinkPad T420s, i5-2520M, 8 GB | Ubuntu 24.04 LTS (desktop install) | k3s server *(planned)*; fallback LLM host for the council |
+| `ubuntu` | ThinkPad T420s, i5-2520M, 8 GB | Ubuntu 24.04 LTS (desktop install) | k3s server *(planned)*; Wazuh server; network status page |
 | `novo1` | Lenovo B590, i3-2348M, 6 GB | Ubuntu Server 24.04 LTS | k3s agent *(planned)*; idle |
 | `chromebook` | Acer Chromebook 15, Celeron N3350, 4 GB, 29 GB eMMC | Ubuntu Server 24.04 | Network services *(planned; nothing deployed yet)* |
 | `esp32-gadget` | 2.8" ESP32 touch-screen board (ESP32-WROOM-32E) | custom C++ firmware | Network gadget that shows fleet health as animated characters (not the official monitor): [ADR 010](docs/decisions/010-esp32-fleet-status-gadget.md) |
@@ -30,7 +30,7 @@ Storage: 250 GB portable SSD (backup target). The original 1 TB flash drive fail
 - [x] Broadcom BCM43228 wireless working on `novo1`
 - [x] **Phase 0 — SSH key auth, password auth disabled, UFW, hostnames, cross-host name resolution, lid handling — all three Linux hosts**
 - [x] Ansible control node working: `ansible all -m ping` reaches all three Linux hosts from the workstation (verified 2026-09-19)
-- [x] LLM council built and running across the fleet ([ADR 009](docs/decisions/009-llm-council-fleet-distribution.md)); its inference later moved to a repurposed phone, and `novo1`'s Ollama install was removed again (2026-09-19)
+- [x] LLM council built across the fleet ([ADR 009](docs/decisions/009-llm-council-fleet-distribution.md)); **retired 2026-12-21**, code and Ollama installs removed
 
 **In progress**
 
@@ -51,9 +51,9 @@ The cause was bad USB install media — a defective flash drive, a corrupt ISO, 
 
 Two separate hypotheses pointed at a failing hard drive along the way — one from a misread GRUB error address, one from the drive's age. Both were tested with `smartctl` rather than acted on. Both were wrong: zero reallocated sectors, zero pending sectors, both drives healthy. Continuing to investigate rather than replacing hardware on those hypotheses is what eventually isolated the real cause.
 
-**[Decision: distributing an LLM council across the fleet](docs/decisions/009-llm-council-fleet-distribution.md)**
+**[Decision: distributing an LLM council across the fleet (retired 2026-12-21)](docs/decisions/009-llm-council-fleet-distribution.md)**
 
-Three free, local LLMs debate a prompt and vote, with a fourth model curating — no API cost, no rate limits. It started as one Ollama panelist per lab host, to use the fleet's spare compute, and it surfaced a real hardware finding along the way: `chromebook`'s CPU has no AVX2 at all, which degrades JSON-schema-constrained decoding badly enough to look like an infinite loop rather than "slow." None of the three old lab hosts has AVX2, so inference eventually moved to a spare phone: its Snapdragon 855 runs a from-source llama.cpp build at about 9 tokens/s on a 3B model, against about 1 token/s measured on `novo1`. Two panelists now run there (API-key protected `llama-server`), one runs on the workstation, and `ubuntu` stays as a slow fallback. Code lives in [`services/llm-council/`](services/llm-council).
+*Retired 2026-12-21: the council code, Ollama installs and phone inference node were removed; this record stays as history.* Three free, local LLMs debated a prompt and voted, with a fourth model curating. It surfaced a real hardware finding: `chromebook`'s CPU has no AVX2 at all, which degrades JSON-schema-constrained decoding badly enough to look like an infinite loop rather than "slow."
 - [`services/esp32-fleet-gadget/`](services/esp32-fleet-gadget) — ESP32 touch-screen gadget that shows fleet health as animated characters (see ADR 010)
 
 ## Repository structure
@@ -69,7 +69,6 @@ Three free, local LLMs debate a prompt and vote, with a fourth model curating �
 - [`docs/runbook-ufw-setup.md`](docs/runbook-ufw-setup.md) — UFW firewall setup with safe enable ordering
 - [`docs/decisions/`](docs/decisions) — architecture decision records
 - [`ansible/inventory.ini`](ansible/inventory.ini) — inventory; [`ansible/ufw.yml`](ansible/ufw.yml), [`ansible/SSH.yml`](ansible/SSH.yml), [`ansible/package.yml`](ansible/package.yml) — playbooks (UFW, password-auth disable, package install)
-- [`services/llm-council/`](services/llm-council) — distributed multi-model deliberation/vote pipeline (see ADR 009)
 - `k8s/` — manifests *(planned)*
 - `scripts/` — utilities *(planned)*
 

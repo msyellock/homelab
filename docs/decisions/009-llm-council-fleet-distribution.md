@@ -1,7 +1,7 @@
 # 009. Distribute the LLM council panel across the fleet
 
 **Date:** 2026-09-18
-**Status:** Accepted
+**Status:** Retired 2026-12-21 (the council code, Ollama installs and the phone inference node were removed; kept as history)
 
 ## Context
 

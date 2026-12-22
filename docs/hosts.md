@@ -6,7 +6,6 @@
 | `ubuntu` | ThinkPad T420s | i5-2520M (2C/4T) | 8 GB | 465 GB HDD (7200 RPM) | Ubuntu 24.04 (desktop install) | k3s server *(planned)*; fallback LLM host; serves the status file for the ESP32 gadget (port 8090) |
 | `novo1` | Lenovo B590 | i3-2348M (2C/4T) | 6 GB | 465 GB HDD (5400 RPM) | Ubuntu Server 24.04 | k3s agent *(planned)*; idle |
 | `chromebook` | Acer Chromebook 15 (Google "Sand") | Celeron N3350 (2C) | 4 GB | 29.1 GB eMMC | Ubuntu Server 24.04 | Network services *(planned; nothing deployed yet)* |
-| *(none)* | Samsung Galaxy Note 10+ 5G (SM-N976V) | Snapdragon 855 (8C) | 12 GB | 256 GB (229 GB user data) | Android 12 (One UI 4.1), debloated, + Termux | LLM inference node (below) |
 | `esp32-gadget` | ESP32 2.8" touch-screen board (ESP32-WROOM-32E) | ESP32 dual core 240 MHz | 520 KB (no PSRAM) | 4 MB flash + micro SD slot | custom C++ firmware | Fleet-health gadget (below); not the official monitor |
 
 *Verified by polling each host on 2026-09-19 (see "State snapshot" in Notes).*
@@ -18,46 +17,10 @@ coupling between hostname and account was an acceptable tradeoff. See
 Portable storage: 250 GB portable SSD (backup target), 1 TB flash — **failed
 integrity test, discarded.** See Notes.
 
-### LLM inference node: Galaxy Note 10+ (`SM-N976V`)
-
-A spare phone repurposed as a dedicated inference host for the LLM council
-(`decisions/009-llm-council-fleet-distribution.md`). It is the fleet's fastest
-compute for this job by a wide margin: about 9 tokens/s generation on a 3B model
-(Q4_K_M, 4 threads, measured), against about 1 token/s measured on `novo1`. It
-has no hostname and is not managed like the Linux hosts.
-
-- **What runs on it:** Termux (sideloaded GitHub build; no Play Store) with
-  llama.cpp built from source for ARMv8.2 + dot-product + fp16, and two
-  OpenAI-compatible `llama-server` processes (4 threads, 2048-token context, one
-  request at a time): `:8080` Gemma 2 2B (council Panelist C) and `:8081`
-  Llama 3.2 3B (Panelist A). Two models running at once share the CPU and memory
-  bandwidth, so they are effectively serialized (each gets about 60–65% of its
-  solo speed).
-- **How it was prepared:** factory reset, then about 190 preinstalled packages
-  removed for the user (carrier apps, Samsung consumer apps, Knox/MDM, Google Play
-  Store and Play services) with `pm uninstall --user 0` — reversible with
-  `cmd package install-existing` or a factory reset. Verizon variant: bootloader
-  locked, no root, no custom OS.
-- **Network and access:** Wi-Fi, `192.168.1.167` (DHCP, randomized private MAC).
-  Managed from `illntentpc` over Wireless debugging (adb; needs re-pairing after
-  a phone reboot) and a Termux `sshd` on port 8022 (key-only; the key exists only on
-  the workstation). Android has no firewall, so the `llama-server` ports rely on
-  their API keys instead: anything on the LAN can reach them and gets `401`
-  without the key. Keys live outside this repo.
-- **Caveats:** the servers and `sshd` do not survive a phone reboot on their own.
-  Since 2026-09-20 the Termux:Boot add-on (v0.8.1, sideloaded GitHub build, checksum
-  verified) starts `sshd` and both servers from `~/.termux/boot/start-services.sh`
-  after a reboot and one unlock (see the runbook); this has been tested by running
-  the script twice, not by a real reboot. Wireless debugging still has to be
-  re-enabled by hand after a reboot and uses a new port each time. Sustained load heats it: a 35-minute continuous run
-  while charging over USB took the battery to 45.8 °C and the CPU to 64 °C, so
-  long benchmark runs pause when the battery passes 42 °C.
-- Setup steps: `runbook-note10-llama-server.md`.
-
 ### Status gadget: ESP32 touch-screen board (`esp32-gadget`)
 
 A 2.8" 240x320 resistive-touch ESP32 board that shows every machine as an animated character (owl `illntentpc`,
-ox `ubuntu`, fox `novo1`, meerkat `chromebook`, hummingbird Note 10+) whose pose and aura reflect its health, with a
+ox `ubuntu`, fox `novo1`, meerkat `chromebook`) whose pose and aura reflect its health, with a
 special-move animation on tap. It is a **personal network gadget, not the official monitor**
 (`decisions/010-esp32-fleet-status-gadget.md`); code and setup are in `../services/esp32-fleet-gadget/`.
 
@@ -92,7 +55,6 @@ renumbering into the static block would be a tidiness improvement, not a fix.
 | `novo1` | `enp4s0` | Realtek RTL8111/8168 Gigabit | `3c:97:0e:90:83:8f` | 192.168.1.160 |
 | `novo1` | `wlp3s0` | Broadcom BCM43228 802.11a/b/g/n | `9c:2a:70:88:4e:e9` | 192.168.1.159 |
 | `chromebook` | `wlp1s0` | Intel Wireless 7265 (dual band AC) | `5c:5f:67:60:f0:ea` | 192.168.1.153 |
-| Note 10+ | `wlan0` | Wi-Fi (phone SoC) | randomized (Android private MAC) | 192.168.1.167 *(DHCP)* |
 | `esp32-gadget` | Wi-Fi | ESP32-WROOM-32E | `70:4b:ca:8e:09:28` | 192.168.1.168 *(reserved in the router, 2026-09-20)* |
 
 **ARP flux on `ubuntu` and `novo1`.** Both machines keep their wired and wireless
@@ -114,9 +76,7 @@ fallback if the Ethernet cable is disconnected.
 The lab's private key exists only on the workstation, and the Linux hosts
 are not meant to SSH outward to one another or elsewhere — by design, not
 oversight. See `decisions/006-hostname-naming.md` for the related reasoning on
-single-key, single-location key management. A second key on the workstation
-(`note10_ed25519`) authorizes the Note 10+'s Termux `sshd` (port 8022) and nothing
-else. Effective `sshd` config re-verified on all three hosts on 2026-09-19:
+single-key, single-location key management. Effective `sshd` config re-verified on all three hosts on 2026-09-19:
 `passwordauthentication no`, `pubkeyauthentication yes`, `permitrootlogin
 without-password`.
 
@@ -230,7 +190,6 @@ Captured 2026-08-27; re-checked 2026-09-19.
 | `ubuntu` | HGST HTS725050A7E630 (Travelstar Z7K500) | 0 reallocated sectors, 0 pending, 0 events, 3,099 power-on hours | unchanged: 0 / 0 / 0, SMART PASSED, 3,597 power-on hours |
 | `chromebook` | eMMC, soldered | `life_time 0x01 0x03`, `pre_eol_info 0x01` — 20–30% of write cycles consumed on the user area | unchanged |
 | `illntentpc` | Intel SSDPEKNW512G8 NVMe, 477 GB | — | Windows reports Healthy / OK (no SMART detail collected); 120 GB free |
-| Note 10+ | internal UFS | — | 229 GB user partition, 9% used |
 
 `smartd` enabled and running on both Lenovo hosts. eMMC has no SMART
 support; `/sys/block/mmcblk1/device/` reports the equivalent values.
@@ -262,18 +221,57 @@ disappears after an upgrade). Re-checked 2026-09-19: `wl` loaded, interface up,
 Wi-Fi power-save off. (This note previously named the package
 `bcmwl-kernel-source`; the installed package is `broadcom-sta-dkms`.)
 
-### GPU and NVIDIA driver on `novo1`
-Besides the Intel integrated graphics, the B590 carries an NVIDIA GeForce 610M
-(GF119M). The NVIDIA userspace stack and a DKMS driver (`615.71.09`, built for
-both installed kernels) are installed on this headless server. Not documented
-anywhere before; unused by any workload here.
+**Regression and fix, 2026-11-29:** wireless was found dead — `broadcom-sta-dkms`
+had status `rc` (removed, config remaining), no `wl`/broadcom entries in `dkms
+status`, no build artifacts under `/var/lib/dkms`. Root cause, from
+`/var/log/apt/history.log.3.gz`: on **2026-09-18 00:29–00:53**, a manually run
+`apt-get install cuda-drivers` (see GPU section below) pulled in
+`nvidia-dkms-open`, which required `dkms >= 3.1.8` and upgraded `dkms` from
+Ubuntu's archive build (`3.0.11-1ubuntu13`) to NVIDIA's CUDA-repo build
+(`1:3.4.3-1ubuntu1`). That build carries `Breaks: broadcom-sta-dkms (<
+6.30.223.271-25.1~)` — a version newer than anything in Ubuntu's archive
+(latest there is `-23ubuntu1.3`) — so apt silently removed
+`broadcom-sta-dkms` and `bcmwl-kernel-source` in the same transaction, buried
+in a ~70-package GPU-driver install. This predates and contradicts the
+2026-09-19 "re-checked, working" note above, which was apparently not an
+actual live check, or was logged against the wrong date — left as-is rather
+than guessed at further.
 
-**Finding and fix, 2026-09-20:** the installed driver (`nvidia-driver-open`, the open kernel modules) does not
-support this GPU, and `nouveau` owns it. Something kept running `modprobe nvidia` about twice a second (7,866
+Fixed 2026-11-29 by removing the NVIDIA CUDA driver stack entirely (see GPU
+section below — it was undocumented and unused anyway), which let `dkms`
+drop back to the Ubuntu archive build; `broadcom-sta-dkms` and
+`bcmwl-kernel-source` then installed and built clean against both kernels
+(`6.8.0-146-generic`, `6.8.0-151-generic`). `netplan apply` brought `wlp3s0`
+up against the SSID/password already declared in
+`/etc/netplan/50-cloud-init.yaml` — no credentials needed re-entry.
+Re-verified: `wl` loaded, `wlp3s0` associated and got a lease
+(`192.168.1.159`), `Power Management:off`. If this regresses again: check
+whether anything reinstalls an NVIDIA CUDA-repo `dkms` build before assuming
+a plain kernel-update DKMS failure — that repo's `dkms` package is what
+breaks this, not the kernel update itself.
+
+### GPU and NVIDIA driver on `novo1` (removed 2026-11-29)
+Besides the Intel integrated graphics, the B590 carried an NVIDIA GeForce 610M
+(GF119M). The NVIDIA userspace stack and a DKMS driver (`615.71.09`, built for
+both installed kernels) were installed on this headless server
+(`apt-get install cuda-drivers`, 2026-09-18) but never documented and never
+used by any workload here.
+
+**2026-09-20:** the installed driver (`nvidia-driver-open`, the open kernel modules) did not
+support this GPU, and `nouveau` owned it. Something kept running `modprobe nvidia` about twice a second (7,866
 attempts in one hour, each failing with "already bound to nouveau"), which held a core busy and kept `novo1` at
-about 80 °C under light load; `nvidia-persistenced.service` was in a failed/retry state. Fixed reversibly, nothing
-uninstalled: `systemctl mask --now nvidia-persistenced.service` and `/etc/modprobe.d/zz-disable-nvidia.conf`
-(`blacklist nvidia`, `install nvidia /bin/false`). After a reboot: 0 load attempts in 45 s, load 0.6, about 60 °C.
+about 80 °C under light load; `nvidia-persistenced.service` was in a failed/retry state. Fixed reversibly at the
+time, nothing uninstalled: `systemctl mask --now nvidia-persistenced.service` and `/etc/modprobe.d/zz-disable-nvidia.conf`
+(`blacklist nvidia`, `install nvidia /bin/false`).
+
+**2026-11-29:** traced as the root cause of the Broadcom wireless regression above (its `dkms` dependency
+broke `broadcom-sta-dkms`). Since the GPU was undocumented, unused, and already fighting `nouveau`, removed
+entirely rather than patched around a second time: `cuda-drivers`, `nvidia-driver-open`, `nvidia-dkms-open`,
+`nvidia-kernel-source-open`, `nvidia-kernel-common`, `nvidia-open`, plus `apt autoremove` for their
+now-orphaned dependencies (X server/GTK libs pulled in only for the NVIDIA stack). The 2026-09-20 mask/blacklist
+workaround is now moot (no `nvidia` module left to load) but left in place — harmless, and removing it isn't
+worth the risk of missing something. `novo1` has no GPU driver at all now; integrated Intel graphics is
+unaffected (this is a headless server, X was never in use).
 To undo, delete that file and unmask the service.
 
 ### Network backend on `novo1`

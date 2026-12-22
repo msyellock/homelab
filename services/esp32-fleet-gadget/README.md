@@ -10,7 +10,6 @@ anime-style character. It is a **network gadget, not the official monitor**: not
 | `ubuntu` | ox |
 | `novo1` | fox |
 | `chromebook` | meerkat |
-| Note 10+ | hummingbird |
 
 Health shows as pose and aura: calm stance (ok), blue power-up (busy), red aura and steam (hot), dim yellow
 with a warning triangle (warning), knocked out with "Zzz" (offline). Tap a character for her special move;
@@ -29,8 +28,7 @@ ubuntu: status-web.service (user unit, python http.server, port 8090, LAN-only U
 board:  HTTP GET http://192.168.1.162:8090/status.json every 20 s
 ```
 - `collector/collector.py` is read-only: it reads load, memory, disk, temperature, uptime, reboot flag and a few
-  service states from each Linux host over SSH, from Windows through PowerShell, and from the phone through its
-  Termux `sshd` and a TCP check of the two `llama-server` ports. It writes `~/sysmon/status.json` and copies it to ubuntu.
+  service states from each Linux host over SSH, from Windows through PowerShell. It writes `~/sysmon/status.json` and copies it to ubuntu.
 - The fleet SSH key has a passphrase and only works through an `ssh-agent`. Cron has no agent, so the collector
   looks for a running agent that holds the key and **skips the run** (leaving the last good file) if there is none.
   The board treats a file that has not changed for 150 s as "collector offline" and dims every character.

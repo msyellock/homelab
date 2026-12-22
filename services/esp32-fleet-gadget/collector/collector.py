@@ -7,7 +7,7 @@ OUT = os.path.expanduser('~/sysmon/status.json')
 NOTE10_KEY = os.path.expanduser('~/.ssh/note10_ed25519')
 HOSTS = [  # name, animal, kind
     ("illntentpc", "owl", "windows"), ("ubuntu", "ox", "ssh"), ("novo1", "fox", "ssh"),
-    ("chromebook", "meerkat", "ssh"), ("Note 10+", "hummingbird", "phone"),
+    ("chromebook", "meerkat", "ssh"),
 ]
 LINUX_CMD = r'''
 echo up=$(cut -d. -f1 /proc/uptime)

@@ -12,7 +12,6 @@ Everything here is real hardware — no cloud instances, no VMs standing in for 
 | `ubuntu` | ThinkPad T420s, i5-2520M, 8 GB | Ubuntu 24.04 LTS (desktop install) | k3s server *(planned)*; fallback LLM host for the council |
 | `novo1` | Lenovo B590, i3-2348M, 6 GB | Ubuntu Server 24.04 LTS | k3s agent *(planned)*; idle |
 | `chromebook` | Acer Chromebook 15, Celeron N3350, 4 GB, 29 GB eMMC | Ubuntu Server 24.04 | Network services *(planned; nothing deployed yet)* |
-| *(phone, no hostname)* | Samsung Galaxy Note 10+ 5G (SM-N976V), Snapdragon 855, 12 GB | Android 12, debloated, + Termux | LLM inference node: serves two of the council's three panelists ([details](docs/hosts.md#llm-inference-node-galaxy-note-10-sm-n976v)) |
 | `esp32-gadget` | 2.8" ESP32 touch-screen board (ESP32-WROOM-32E) | custom C++ firmware | Network gadget that shows fleet health as animated characters (not the official monitor): [ADR 010](docs/decisions/010-esp32-fleet-status-gadget.md) |
 
 Hostnames match SSH usernames by design — see [`docs/decisions/006-hostname-naming.md`](docs/decisions/006-hostname-naming.md).
@@ -68,8 +67,6 @@ Three free, local LLMs debate a prompt and vote, with a fourth model curating �
 - [`docs/runbook-disable-password-auth.md`](docs/runbook-disable-password-auth.md) — disabling SSH password authentication
 - [`docs/runbook-lid-switch.md`](docs/runbook-lid-switch.md) — preventing lid close from suspending a laptop server
 - [`docs/runbook-ufw-setup.md`](docs/runbook-ufw-setup.md) — UFW firewall setup with safe enable ordering
-- [`docs/runbook-ollama-lan-setup.md`](docs/runbook-ollama-lan-setup.md) — exposing Ollama's API across the LAN for multi-host inference
-- [`docs/runbook-note10-llama-server.md`](docs/runbook-note10-llama-server.md) — running llama.cpp servers on the Note 10+ (Termux) for the council
 - [`docs/decisions/`](docs/decisions) — architecture decision records
 - [`ansible/inventory.ini`](ansible/inventory.ini) — inventory; [`ansible/ufw.yml`](ansible/ufw.yml), [`ansible/SSH.yml`](ansible/SSH.yml), [`ansible/package.yml`](ansible/package.yml) — playbooks (UFW, password-auth disable, package install)
 - [`services/llm-council/`](services/llm-council) — distributed multi-model deliberation/vote pipeline (see ADR 009)

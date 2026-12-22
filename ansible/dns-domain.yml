@@ -1,0 +1,47 @@
+---
+- name: Use home.arpa as the home domain
+  hosts: linux_hosts
+  become: yes
+  vars:
+    home_domain: home.arpa
+  tasks:
+    - name: Ensure the systemd-resolved drop-in directory exists
+      ansible.builtin.file:
+        path: /etc/systemd/resolved.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Add home.arpa as a search domain for systemd-resolved
+      ansible.builtin.copy:
+        dest: /etc/systemd/resolved.conf.d/home-arpa.conf
+        content: |
+          [Resolve]
+          Domains={{ home_domain }}
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart systemd-resolved
+
+    - name: Remove old plain host entries (replaced by the managed block below)
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: '^{{ hostvars[item].ansible_host | regex_escape }}\s+{{ item | regex_escape }}\s*$'
+        state: absent
+      loop: "{{ groups['linux_hosts'] }}"
+
+    - name: Add host names with the home.arpa domain to /etc/hosts
+      ansible.builtin.blockinfile:
+        path: /etc/hosts
+        marker: "# {mark} ANSIBLE MANAGED: home.arpa hosts"
+        block: |
+          {% for h in groups['linux_hosts'] %}
+          {{ hostvars[h].ansible_host }} {{ h }}.{{ home_domain }} {{ h }}
+          {% endfor %}
+
+  handlers:
+    - name: Restart systemd-resolved
+      ansible.builtin.systemd:
+        name: systemd-resolved
+        state: restarted
